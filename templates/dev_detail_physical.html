@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Detalhes do Desvio - {{ idReq }}</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1400px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        
+        .btn-back {
+            margin: 20px 20px 0 20px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-back:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .btn-back i {
+            margin-right: 8px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #163A8A 0%, #1e4fa0 100%);
+            color: white;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 15s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .header h1 i {
+            font-size: 28px;
+            opacity: 0.9;
+        }
+        
+        .header .status-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .status-0 { background: linear-gradient(135deg, #f2ca02 0%, #f4d03f 100%); color: #333; }
+        .status-1 { background: linear-gradient(135deg, #59b81a 0%, #7dd320 100%); color: white; }
+        .status-2 { background: linear-gradient(135deg, #c92318 0%, #e74c3c 100%); color: white; }
+        .status-3 { background: linear-gradient(135deg, #c92318 0%, #e74c3c 100%); color: white; }
+        .status-4 { background: linear-gradient(135deg, #c92318 0%, #e74c3c 100%); color: white; }
+        .status-5 { background: linear-gradient(135deg, #59b81a 0%, #7dd320 100%); color: white; }
+        .status-6 { background: linear-gradient(135deg, #c92318 0%, #e74c3c 100%); color: white; }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 35px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 30px;
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        
+        .section:hover {
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            transform: translateY(-2px);
+        }
+        
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #163A8A;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #163A8A;
+        }
+        
+        .section-title i {
+            font-size: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .field {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        
+        .field:hover {
+            border-left-color: #764ba2;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        
+        .field-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .field-label i {
+            color: #667eea;
+            font-size: 14px;
+        }
+        
+        .field-value {
+            color: #212529;
+            font-size: 15px;
+            line-height: 1.6;
+            padding-left: 22px;
+        }
+        
+        .field-value.empty {
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        table thead {
+            background: linear-gradient(135deg, #163A8A 0%, #1e4fa0 100%);
+        }
+        
+        table th {
+            padding: 18px;
+            text-align: left;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        table td {
+            padding: 16px 18px;
+            border-bottom: 1px solid #e9ecef;
+            background: white;
+        }
+        
+        table tbody tr {
+            transition: all 0.2s ease;
+        }
+        
+        table tbody tr:hover {
+            background: #f8f9fa;
+            transform: scale(1.01);
+        }
+        
+        table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .empty-message {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+            font-style: italic;
+            background: white;
+            border-radius: 8px;
+            border: 2px dashed #dee2e6;
+        }
+        
+        .empty-message i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+            display: block;
+        }
+        
+        #imagens img, #imagens2 img {
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        
+        #imagens img:hover, #imagens2 img:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        
+        .row {
+            margin: 0;
+        }
+        
+        .col-md-6 {
+            padding: 0 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+            
+            .col-md-6 {
+                padding: 0;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="btn-back" onclick="window.close()">
+            <i class="fas fa-arrow-left"></i> Voltar
+        </button>
+        
+        <div class="header" id="header">
+            <div class="header-content">
+                <h1>
+                    <i class="fas fa-file-alt"></i>
+                    DADOS DO DSV Nº <span id="deviation-id"></span>
+                </h1>
+                <div class="status-container">
+                    <span style="opacity: 0.9;">Status:</span>
+                    <span id="status-text"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Dados Gerais -->
+            <div class="section">
+                <div class="section-title">
+                    <i class="fas fa-info-circle"></i>
+                    DADOS GERAIS
+                </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-calendar-alt"></i>
+                            Período de Concessão
+                        </div>
+                        <div class="field-value" id="periodo"></div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-user"></i>
+                            Solicitante
+                        </div>
+                        <div class="field-value" id="solicitante"></div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-users"></i>
+                            Equipe
+                        </div>
+                        <div class="field-value" id="equipe"></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-building"></i>
+                            Aplicação da Concessão
+                        </div>
+                        <div class="field-value" id="unidade"></div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-industry"></i>
+                            Centro de Trabalho
+                        </div>
+                        <div class="field-value" id="workcenter"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+                <!-- Dados do Produto -->
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-box"></i>
+                        DADOS DO PRODUTO
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="field">
+                                <div class="field-label">
+                                    <i class="fas fa-barcode"></i>
+                                    Código do Produto
+                                </div>
+                                <div class="field-value" id="cod-produto"></div>
+                            </div>
+                            <div class="field">
+                                <div class="field-label">
+                                    <i class="fas fa-layer-group"></i>
+                                    Família do Produto
+                                </div>
+                                <div class="field-value" id="fam-produto"></div>
+                            </div>
+                            <div class="field">
+                                <div class="field-label">
+                                    <i class="fas fa-search"></i>
+                                    Rastreabilidade
+                                </div>
+                                <div class="field-value" id="rastreabilidade"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="field">
+                                <div class="field-label">
+                                    <i class="fas fa-clipboard-list"></i>
+                                    Instrução de Trabalho
+                                </div>
+                                <div class="field-value" id="instrucao"></div>
+                            </div>
+                            <div class="field">
+                                <div class="field-label">
+                                    <i class="fas fa-file-pdf"></i>
+                                    Documento Relacionado
+                                </div>
+                                <div class="field-value" id="documento"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-align-left"></i>
+                            Descrição do Produto
+                        </div>
+                        <div class="field-value" id="desc-produto" style="white-space: pre-line;"></div>
+                    </div>
+                </div>
+
+                <!-- Motivo da Concessão -->
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        MOTIVO DA CONCESSÃO
+                    </div>
+                    <div class="field">
+                        <div class="field-value" id="motivo" style="white-space: pre-line; padding-left: 0;"></div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-images"></i>
+                            Imagens do Motivo
+                        </div>
+                        <div class="field-value" id="imagens" style="display: flex; flex-wrap: wrap; gap: 10px; padding-left: 0;"></div>
+                    </div>
+                </div>
+
+                <!-- Análise de Risco -->
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-shield-alt"></i>
+                        ANÁLISE DE RISCO
+                    </div>
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-exclamation-circle"></i>
+                            Impacta Características
+                        </div>
+                        <div class="field-value" id="impacta"></div>
+                    </div>
+                    <div class="field">
+                        <div class="field-value" id="analise-risco" style="white-space: pre-line; padding-left: 0;"></div>
+                    </div>
+                </div>
+
+                <!-- Procedimentos -->
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-tasks"></i>
+                        PROCEDIMENTOS A SEREM SEGUIDOS
+                    </div>
+                    <div class="field">
+                        <div class="field-value" id="procedimentos" style="white-space: pre-line; padding-left: 0;"></div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">
+                            <i class="fas fa-images"></i>
+                            Imagens dos Procedimentos
+                        </div>
+                        <div class="field-value" id="imagens2" style="display: flex; flex-wrap: wrap; gap: 10px; padding-left: 0;"></div>
+                    </div>
+                </div>
+
+                <!-- Plano de Ação -->
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-clipboard-check"></i>
+                        PLANO DE AÇÃO PARA O PROBLEMA
+                    </div>
+                    <div id="plano-acao">
+                        <div class="empty-message">
+                            <i class="fas fa-clipboard"></i>
+                            <p>Nenhum plano de ação cadastrado.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aprovadores -->
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-user-check"></i>
+                        FLUXO DE APROVAÇÃO
+                    </div>
+                    <div id="aprovadores">
+                        <div class="empty-message">
+                            <i class="fas fa-users"></i>
+                            <p>Nenhum aprovador cadastrado.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Justificativas (aparece apenas se houver recusa/cancelamento) -->
+                <div class="section" id="justificativas-section" style="display: none;">
+                    <div class="section-title">
+                        <i class="fas fa-file-alt"></i>
+                        JUSTIFICATIVAS
+                    </div>
+                    <div id="justificativas-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parse dos dados JSON (já vem como string JSON do Flask)
+        var df = JSON.parse({{ dataframe | tojson }});
+        var df_plan = JSON.parse({{ df_plan | tojson }});
+        var df_result = JSON.parse({{ df_result | tojson }});
+        var idReq = '{{ idReq }}';
+        
+        // Função para obter descrição do status
+        function getStatusText(status) {
+            const statusMap = {
+                0: 'Aguardando aprovação',
+                1: 'Aprovado',
+                2: 'Recusado',
+                3: 'Cancelado',
+                4: 'Finalizado',
+                5: 'Em andamento',
+                6: 'Vencido'
+            };
+            return statusMap[status] || 'Desconhecido';
+        }
+
+        function getStatusClass(status) {
+            return 'status-' + status;
+        }
+
+        // Preencher dados
+        if (df && df.length > 0) {
+            var data = df[0];
+            
+            // Header
+            document.getElementById('deviation-id').textContent = data.deviationId || idReq;
+            var status = parseInt(data.status) || 0;
+            var statusText = getStatusText(status);
+            var statusElement = document.getElementById('status-text');
+            statusElement.innerHTML = '<i class="fas fa-circle" style="font-size: 8px;"></i> ' + statusText;
+            statusElement.className = 'status-badge ' + getStatusClass(status);
+            
+            // Função auxiliar para preencher campos
+            function setFieldValue(id, value, emptyText = 'N/A') {
+                var element = document.getElementById(id);
+                if (value && value !== 'N/A' && value !== 'null' && value !== '') {
+                    element.textContent = value;
+                    element.classList.remove('empty');
+                } else {
+                    element.textContent = emptyText;
+                    element.classList.add('empty');
+                }
+            }
+            
+            // Dados Gerais
+            var periodo = (data.initDate || '') + ' até ' + (data.finalDate || '');
+            setFieldValue('periodo', periodo, 'Período não informado');
+            setFieldValue('solicitante', data.name);
+            setFieldValue('equipe', data.sector);
+            setFieldValue('unidade', data.unit);
+            setFieldValue('workcenter', data.workCenter);
+            
+            // Dados do Produto
+            setFieldValue('cod-produto', data.prodCode);
+            setFieldValue('fam-produto', data.families);
+            setFieldValue('desc-produto', data.prodDescription);
+            setFieldValue('instrucao', data.workInstruction);
+            setFieldValue('documento', data.documents);
+            setFieldValue('rastreabilidade', data.traceability);
+            
+            // Motivo
+            setFieldValue('motivo', data.motive, 'Motivo não informado');
+            
+            // Processar imagens do motivo
+            var imagensContainer = document.getElementById('imagens');
+            if (data.imagesMotive) {
+                var imagen1 = String(data.imagesMotive).split('||').filter(img => img && img.trim() && img !== 'null');
+                if (imagen1.length > 0 && imagen1[imagen1.length - 1] === '') {
+                    imagen1.pop(); // Remove último elemento vazio se existir
+                }
+                if (imagen1.length > 0) {
+                    var request = (data.deviationId || idReq).slice(0, -1) + '0';
+                    imagen1.forEach(function(imgName) {
+                        if (imgName && imgName.trim()) {
+                            var src = encodeURIComponent(imgName.trim());
+                            var img = document.createElement('img');
+                            img.src = `/static/uploads/deviation/request/${request}/motive/${src}`;
+                            img.style.maxWidth = '200px';
+                            img.style.maxHeight = '200px';
+                            img.style.borderRadius = '8px';
+                            img.style.margin = '5px';
+                            img.style.objectFit = 'cover';
+                            img.style.cursor = 'pointer';
+                            img.onclick = function() { window.open(this.src, '_blank'); };
+                            imagensContainer.appendChild(img);
+                        }
+                    });
+                } else {
+                    imagensContainer.innerHTML = '<span class="empty">Nenhuma imagem anexada</span>';
+                }
+            } else {
+                imagensContainer.innerHTML = '<span class="empty">Nenhuma imagem anexada</span>';
+            }
+            
+            // Análise de Risco
+            // Processar special1, special2, ssma para "Impacta características"
+            var specialList = [
+                data.special1,
+                data.special2, 
+                data.ssma
+            ].filter(item => item && item !== '' && item !== 'null' && item !== null && String(item).trim() !== '');
+            
+            var specialString;
+            if (specialList.length > 1) {
+                specialString = specialList.slice(0, -1).join(', ') + ' e ' + specialList.slice(-1);
+            } else if (specialList.length == 1) {
+                specialString = specialList[0];
+            } else {
+                specialString = 'Nenhuma';
+            }
+            setFieldValue('impacta', specialString);
+            setFieldValue('analise-risco', data.riskAnalisys || data.riskAnalysis, 'Análise de risco não informada');
+            
+            // Procedimentos
+            setFieldValue('procedimentos', data.procedures, 'Procedimentos não informados');
+            
+            // Processar imagens dos procedimentos
+            var imagens2Container = document.getElementById('imagens2');
+            if (data.imagesProcedures) {
+                var imagen2 = String(data.imagesProcedures).split('||').filter(img => img && img.trim() && img !== 'null');
+                if (imagen2.length > 0 && imagen2[imagen2.length - 1] === '') {
+                    imagen2.pop(); // Remove último elemento vazio se existir
+                }
+                if (imagen2.length > 0) {
+                    var request2 = (data.deviationId || idReq).slice(0, -1) + '0';
+                    imagen2.forEach(function(imgName) {
+                        if (imgName && imgName.trim()) {
+                            var src = encodeURIComponent(imgName.trim());
+                            var img = document.createElement('img');
+                            img.src = `/static/uploads/deviation/request/${request2}/procedure/${src}`;
+                            img.style.maxWidth = '200px';
+                            img.style.maxHeight = '200px';
+                            img.style.borderRadius = '8px';
+                            img.style.margin = '5px';
+                            img.style.objectFit = 'cover';
+                            img.style.cursor = 'pointer';
+                            img.onclick = function() { window.open(this.src, '_blank'); };
+                            imagens2Container.appendChild(img);
+                        }
+                    });
+                } else {
+                    imagens2Container.innerHTML = '<span class="empty">Nenhuma imagem anexada</span>';
+                }
+            } else {
+                imagens2Container.innerHTML = '<span class="empty">Nenhuma imagem anexada</span>';
+            }
+        }
+        
+        // Plano de Ação
+        if (df_plan && df_plan.length > 0) {
+            var planHtml = '<table><thead><tr><th><i class="fas fa-tasks"></i> Tarefa</th><th><i class="fas fa-user"></i> Responsável</th><th><i class="fas fa-calendar"></i> Prazo</th></tr></thead><tbody>';
+            df_plan.forEach(function(plan, index) {
+                planHtml += '<tr>';
+                planHtml += '<td><strong>' + (plan.text || 'N/A') + '</strong></td>';
+                planHtml += '<td>' + (plan.name || 'N/A') + '</td>';
+                planHtml += '<td><span style="color: #667eea; font-weight: 600;">' + (plan.deadline || 'N/A') + '</span></td>';
+                planHtml += '</tr>';
+            });
+            planHtml += '</tbody></table>';
+            document.getElementById('plano-acao').innerHTML = planHtml;
+        }
+        
+        // Aprovadores
+        if (df_result && df_result.length > 0) {
+            var approversHtml = '<table><thead><tr><th><i class="fas fa-building"></i> Setor</th><th><i class="fas fa-user-check"></i> Aprovador</th><th><i class="fas fa-info-circle"></i> Status</th></tr></thead><tbody>';
+            var hasJustification = false;
+            var justificationHtml = '';
+            
+            df_result.forEach(function(approver) {
+                var statusClass = '';
+                var statusValue = approver.status || 'N/A';
+                var statusDisplay = '';
+                var approverName = approver.approverName || 'N/A';
+                
+                // Determinar texto do status (igual ao projeto raiz)
+                if (statusValue === '0' || statusValue === 0) {
+                    statusDisplay = 'Aguardando Aprovação';
+                    statusClass = 'style="color: #f2ca02; font-weight: 600;"';
+                } else if (statusValue === '1' || statusValue === 1) {
+                    statusDisplay = `Aprovado digitalmente por ${approverName}`;
+                    statusClass = 'style="color: #59b81a; font-weight: 600;"';
+                } else if (statusValue === '2' || statusValue === 2) {
+                    statusDisplay = `Reprovado digitalmente por ${approverName}`;
+                    statusClass = 'style="color: #c92318; font-weight: 600;"';
+                    // Adicionar justificativa se houver
+                    if (approver.textDenied) {
+                        hasJustification = true;
+                        justificationHtml += `
+                            <div class="field">
+                                <div class="field-label">
+                                    <i class="fas fa-times-circle"></i>
+                                    Justificativa de Recusa - ${approver.approverSector || 'N/A'}
+                                </div>
+                                <div class="field-value" style="white-space: pre-line;">${approver.textDenied}</div>
+                            </div>
+                        `;
+                    }
+                } else if (statusValue === '3' || statusValue === 3) {
+                    statusDisplay = `Cancelado digitalmente por ${approverName}`;
+                    statusClass = 'style="color: #c92318; font-weight: 600;"';
+                    // Adicionar justificativa se houver
+                    if (approver.textDenied) {
+                        hasJustification = true;
+                        justificationHtml += `
+                            <div class="field">
+                                <div class="field-label">
+                                    <i class="fas fa-ban"></i>
+                                    Justificativa de Cancelamento - ${approver.approverSector || 'N/A'}
+                                </div>
+                                <div class="field-value" style="white-space: pre-line;">${approver.textDenied}</div>
+                            </div>
+                        `;
+                    }
+                } else {
+                    statusDisplay = 'N/A';
+                }
+                
+                // Adicionar OBS de notificação (igual ao projeto raiz)
+                var obsHtml = '';
+                if (statusValue != 3 && approver.approverSector == 'Qualidade Cliente') {
+                    var notifyCostumer = data.notifyCostumer;
+                    if (notifyCostumer == 1 || notifyCostumer === '1' || notifyCostumer === 1) {
+                        obsHtml = '<br><small style="color: #667eea; font-weight: 500;"><b>OBS:</b> COMUNICAR CLIENTE</small>';
+                    } else if (notifyCostumer == 0 || notifyCostumer === '0' || notifyCostumer === 0) {
+                        obsHtml = '<br><small style="color: #6c757d; font-weight: 500;"><b>OBS:</b> NÃO COMUNICAR CLIENTE</small>';
+                    }
+                } else if (statusValue != 3 && approver.approverSector == 'Eng. Fornecedores') {
+                    var notifySupplier = data.notifySupplier;
+                    if (notifySupplier == 1 || notifySupplier === '1' || notifySupplier === 1) {
+                        obsHtml = '<br><small style="color: #667eea; font-weight: 500;"><b>OBS:</b> COMUNICAR FORNECEDOR</small>';
+                    } else if (notifySupplier == 0 || notifySupplier === '0' || notifySupplier === 0) {
+                        obsHtml = '<br><small style="color: #6c757d; font-weight: 500;"><b>OBS:</b> NÃO COMUNICAR FORNECEDOR</small>';
+                    }
+                }
+                
+                approversHtml += '<tr>';
+                approversHtml += '<td><strong>' + (approver.approverSector || 'N/A') + '</strong></td>';
+                approversHtml += '<td>' + approverName + obsHtml + '</td>';
+                approversHtml += '<td ' + statusClass + '>' + statusDisplay + '</td>';
+                approversHtml += '</tr>';
+            });
+            approversHtml += '</tbody></table>';
+            document.getElementById('aprovadores').innerHTML = approversHtml;
+            
+            // Exibir seção de justificativas se houver
+            if (hasJustification && justificationHtml) {
+                document.getElementById('justificativas-section').style.display = 'block';
+                document.getElementById('justificativas-content').innerHTML = justificationHtml;
+            }
+        }
+        
+        // Tratamento de unidade Campinas
+        if (data.unit == 'Caxias do Sul') {
+            var campinasElement = document.getElementById('unitCampinas');
+            if (campinasElement) {
+                campinasElement.textContent = 'Não aplicavel';
+            }
+        }
+    </script>
+</body>
+</html>

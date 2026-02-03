@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoramento OEE - {{workcenter}}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: black;
+            color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+        #status-container {
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: #1a73e8;
+            color: white;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            font-size: 2em;
+            font-weight: bold;
+            height: 60px;
+        }
+        .sc-left, .sc-right {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        .sc-left { justify-content: flex-start; }
+        .sc-center { display: flex; justify-content: center; align-items: center; }
+        .sc-right { justify-content: flex-end; gap: 1vw; }
+        #workcenter { text-align: left; }
+        #workcenter-selector {
+            margin-left: 20px;
+            padding: 8px 15px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            color: white;
+            font-size: 0.6em;
+            font-weight: normal;
+            cursor: pointer;
+            min-width: 150px;
+        }
+        #workcenter-selector:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        #workcenter-selector option {
+            background-color: #1a1a1a;
+            color: white;
+        }
+        #timeInStatus { color: white; }
+        .chart-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            margin-top: 60px;
+        }
+        .chart {
+            width: 24%;
+            height: 43vh;
+            min-width: 300px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .gauge-chart {
+            margin-top: auto;
+            height: 82%;
+            width: 100%;
+        }
+        .chart--tall .gauge-chart { height: 95%; }
+        .chart-title {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.7em;
+            font-weight: bold;
+        }
+        .info {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        .info div {
+            flex: 1;
+            text-align: center;
+        }
+        .info-title {
+            font-weight: bold;
+            font-size: 1.7em;
+        }
+        .info-numer {
+            font-size: 1.7em;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 3;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: linear-gradient(270deg, #153A8A, #2e52a7, #3563c8);
+            background-size: 600% 600%;
+            animation: GradientAnimation 10s ease infinite;
+            color: white;
+            margin: auto;
+            padding: 20px;
+            border: none;
+            width: 80vw;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1em;
+        }
+        .image-div {
+            height: 35%;
+            width: 100%;
+            display: flex;
+            position: relative;
+            justify-content: center; /* Centraliza horizontalmente */
+            align-items: center; /* Centraliza verticalmente */
+        }
+
+        .image-div img {
+            height: 100%;
+        }
+        /* Ajustes refinados para operadores e peça atual */
+        #operators { 
+            line-height: 1.02;
+            flex-direction: row;
+            gap: .35em;
+        }
+        #operators .operator-value { 
+            font-weight: 700; 
+            font-size: clamp(3.4rem, 7.2vw, 6.2rem); 
+            letter-spacing: -1px;
+        }
+        #operators .operator-separator { 
+            font-weight: 500; 
+            font-size: clamp(.8rem, 1.2vw, 1.4rem); 
+            opacity: .85;
+            align-self: center; /* centraliza verticalmente */
+            display: flex;
+            align-items: center; /* garante centralização mesmo se altura mudar */
+            margin: 0 .25rem; /* remove margin-bottom que empurrava para baixo */
+        }
+        /* Desktop (tela normal) ainda maior */
+        @media (min-width: 1400px) and (min-height: 720px) {
+            #operators .operator-value { font-size: clamp(4rem, 8.2vw, 7.5rem); }
+        }
+        .material-table-wrapper {
+            max-height: clamp(100px, 12vh, 140px);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .material-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: clamp(.7rem, 0.85vw, 1rem);
+            margin-top: 0;
+            line-height: 1.3;
+        }
+        .material-table th {
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: clamp(0.2rem, 0.4vw, 0.3rem) clamp(0.15rem, 0.3vw, 0.25rem);
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        .material-table td {
+            padding: clamp(0.2rem, 0.4vw, 0.3rem) clamp(0.15rem, 0.3vw, 0.25rem);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            vertical-align: top;
+        }
+        .material-name {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: clamp(100px, 15vw, 150px);
+        }
+        .deviation-link {
+            color: #1a73e8;
+            text-decoration: underline;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .deviation-link:hover {
+            opacity: 0.7;
+        }
+        .deviation-status.vencido {
+            color: #DC4B3C;
+            font-weight: 600;
+        }
+        .deviation-status.andamento {
+            color: #FFA500;
+        }
+        .time-shift-wrapper { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            gap: .8rem; 
+            width: 100%; 
+            padding: .3rem .4rem; 
+            background: rgba(255,255,255,0.06); 
+            border-radius: 6px; 
+        }
+        #currentTime { 
+            font-family: monospace; 
+            font-weight: 600; 
+            letter-spacing: .5px; 
+            font-size: clamp(.9rem, 1vw, 1.45rem); 
+            white-space: nowrap; 
+        }
+        @keyframes GradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @media (max-width: 1350px) {
+            .chart { width: 48%; height: 42vh; }
+        }
+        @media (max-width: 680px) {
+            .chart { width: 100%; height: 300px; }
+        }
+    </style>
+    <script src="/static/plotly-latest.min.js"></script>
+    <script src="/static/axios.min.js"></script>
+</head>
+<body>
+    <div id="status-container">
+        <div class="sc-left">
+            <div id="workcenter"></div>
+        </div>
+        <div class="sc-center">
+            <div id="status"><span id="centerStatus"></span><span id="stopReason" style="display:none;"></span></div>
+        </div>
+        <div class="sc-right">
+            <div id="timeInStatus"></div>
+        </div>
+    </div>
+
+    <div id="noDataBanner" style="display: none; text-align: center; padding: 8px; background: rgba(220, 75, 60, 0.3); color: #fff; font-size: 1rem;"></div>
+
+    <div class="chart-container">
+        <div class="chart">
+            <div class="chart-title">PERFORMANCE %</div>
+            <div class="info">
+                <div>
+                    <div class="info-title">PRODUZIDO</div>
+                    <div class="info-numer" id="produced-performance"></div>
+                </div>
+                <div>
+                    <div class="info-title">META</div>
+                    <div class="info-numer" id="goal-performance"></div>
+                </div>
+            </div>
+            <div id="performanceChart" class="gauge-chart"></div>
+        </div>
+
+        <div class="chart">
+            <div class="chart-title">DISPONIBILIDADE %</div>
+            <div class="info">
+                <div>
+                    <div class="info-title">PRODUZINDO</div>
+                    <div class="info-numer" id="producing-availability"></div>
+                </div>
+                <div>
+                    <div class="info-title">PARADO</div>
+                    <div class="info-numer" id="stopped-availability"></div>
+                </div>
+            </div>
+            <div id="availabilityChart" class="gauge-chart"></div>
+        </div>
+
+        <div class="chart">
+            <div class="chart-title">QUALIDADE %</div>
+            <div class="info">
+                <div>
+                    <div class="info-title">APROVADO</div>
+                    <div class="info-numer" id="approved-quality"></div>
+                </div>
+            </div>
+            <div id="qualityChart" class="gauge-chart"></div>
+        </div>
+
+        <div class="chart">
+            <div class="chart-title">OEE %</div>
+            <div class="info">
+                <div>
+                    <div class="info-title">TURNO</div>
+                    <div class="info-numer" id="shift-oee"></div>
+                </div>
+                <div>
+                    <div class="info-title">META</div>
+                    <div class="info-numer" id="goal-oee"></div>
+                </div>
+            </div>
+            <div id="oeeChart" class="gauge-chart"></div>
+        </div>
+
+        <div class="chart chart--tall">
+            <div class="chart-title">PEÇAS PRODUZIDAS / HORA</div>
+            <div id="productionRateChart" class="gauge-chart"></div>
+        </div>
+
+        <div class="chart chart--tall">
+            <div class="chart-title">TOP 5 PARADAS</div>
+            <div id="stopsChart" class="gauge-chart"></div>
+        </div>
+
+        <div class="chart chart--tall">
+            <div class="chart-title">TOP 5 PROBLEMAS QUALIDADE</div>
+            <div id="qualityIssuesChart" class="gauge-chart" style="height: 35%;"></div>
+            <div class="info info-title" style='margin-top: auto;padding: 0.5rem;'>
+                <div style="width: 100%;">
+                    <div style="text-align: center; font-size: 1.1em; margin-bottom: 0.3rem;">PRODUZINDO</div>
+                    <div class="material-table-wrapper">
+                        <table class="material-table">
+                            <thead>
+                                <tr>
+                                    <th>Material</th>
+                                    <th>Desvio</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="materialTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart">
+            <div class="chart-title" style="margin-bottom: 0;">OPERADORES</div>
+            <div id="operators" style="font-weight: bold; text-align: center; display: flex; align-items: center; justify-content: center;margin-top: 0;"></div>
+            <div class="image-div" id="image-div" style="margin-top: 0;">
+                <div class="chart-title" style="margin-right: 5%;" id="image-div-text"></div>
+                <img id="image-div-img"></img>
+            </div>
+            <div class="time-shift-wrapper info-title" style="margin-top:0;">
+                <span id="currentTime"></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="errorModal" class="modal">
+        <div class="modal-content" style="width: 50%;">
+            <h1 id="errorModalMessage" style="color: white;"></h1>
+        </div>
+    </div>
+
+    <script>
+        let globalData = null;
+        const workcenter = '{{workcenter}}';
+        let initialLoadDone = false; // Evita abrir modal a cada 5s no refresh quando não há dados
+
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Variável global para armazenar statusBegin e timer
+        let statusBeginTime = null;
+        let statusTimerInterval = null;
+
+        function updateStatusTimer() {
+            if (!statusBeginTime) {
+                document.getElementById('timeInStatus').innerText = 'Tempo: 0 min';
+                return;
+            }
+            
+            const now = new Date();
+            const diff = Math.floor((now - statusBeginTime) / 1000); // segundos
+            
+            const hours = Math.floor(diff / 3600);
+            const minutes = Math.floor((diff % 3600) / 60);
+            const seconds = diff % 60;
+            
+            const timeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timeInStatus').innerText = `Tempo: ${timeStr}`;
+        }
+
+        function startStatusTimer(statusBegin) {
+            // Limpar timer anterior se existir
+            if (statusTimerInterval) {
+                clearInterval(statusTimerInterval);
+                statusTimerInterval = null;
+            }
+            
+            // Inicializar novo timer
+            if (statusBegin) {
+                try {
+                    statusBeginTime = new Date(statusBegin);
+                    updateStatusTimer(); // Atualizar imediatamente
+                    // Atualizar a cada segundo
+                    statusTimerInterval = setInterval(updateStatusTimer, 1000);
+                } catch (e) {
+                    statusBeginTime = null;
+                }
+            } else {
+                statusBeginTime = null;
+                document.getElementById('timeInStatus').innerText = 'Tempo: 0 min';
+            }
+        }
+
+        function showNoDataBanner(show) {
+            let el = document.getElementById('noDataBanner');
+            if (!el) return;
+            el.style.display = show ? 'block' : 'none';
+        }
+
+        function updateDashboard() {
+            axios.post(`/monitoramento/oee?ct=${workcenter}`)
+                .then(response => {
+                    initialLoadDone = true;
+                    closeModal('errorModal');
+                    showNoDataBanner(false);
+                    globalData = response.data;
+                    updateUI(globalData);
+                })
+                .catch(error => {
+                    // 503 ou erro de rede (offline/timeout): não mostrar nada, deixar tela normal
+                    if (!error.response || error.response.status === 503) {
+                        return;
+                    }
+                    let message = 'Erro ao atualizar o dashboard.';
+                    if (error.response) {
+                        if (error.response.status === 404) {
+                            message = error.response.data?.error || 'Nenhum dado encontrado no banco para este workcenter.';
+                        } else {
+                            message = `Erro ${error.response.status}: ${error.response.data?.error || error.response.statusText}`;
+                        }
+                    }
+                    if (!initialLoadDone) {
+                        document.getElementById('errorModalMessage').innerHTML = message;
+                        openModal('errorModal');
+                    } else {
+                        showNoDataBanner(true);
+                        const bannerEl = document.getElementById('noDataBanner');
+                        if (bannerEl) bannerEl.innerText = message;
+                    }
+                    initialLoadDone = true;
+                });
+        }
+
+        function updateUI(data) {
+            document.getElementById('workcenter').innerText = data.workcenter || workcenter;
+            document.getElementById('centerStatus').innerText = data.status || 'Produção';
+            
+            // Inicializar timer incremental se statusBegin estiver presente
+            if (data.statusBegin) {
+                startStatusTimer(data.statusBegin);
+            } else {
+                // Fallback para statusTime se statusBegin não estiver disponível
+                document.getElementById('timeInStatus').innerText = `Tempo: ${data.statusTime || '0 min'}`;
+                startStatusTimer(null); // Limpar timer
+            }
+
+            document.getElementById('produced-performance').innerHTML = `${data.totalParts || '0'} PÇs`;
+            document.getElementById('goal-performance').innerHTML = `${data.expectedParts || '0'} PÇs`;
+            document.getElementById('producing-availability').innerHTML = `${data.producingAvailability || '0'} min`;
+            document.getElementById('stopped-availability').innerHTML = `${data.stoppedAvailability || '0'} min`;
+            document.getElementById('approved-quality').innerHTML = `${data.approvedQuality || '0'} PÇs`;
+            document.getElementById('shift-oee').innerHTML = data.shiftOee || '1';
+            document.getElementById('goal-oee').innerHTML = `${Math.round(parseFloat(data.oeeGoal) || 85)}%`;
+
+            // Exibir Operation e Status/Reason no header
+            // Formato: "Operation-Status" ou "Operation-Reason" se parado
+            let statusDisplay = '';
+            if (data.operation) {
+                statusDisplay = `${data.operation}-`;
+            }
+            
+            if (data.reason && data.reason !== '-') {
+                // Parado: mostra Operation-Reason
+                statusDisplay += data.reason;
+                document.getElementById('stopReason').style.display = 'none';
+                document.getElementById('status-container').style.backgroundColor = '#DC4B3C';
+                document.getElementById('centerStatus').innerText = statusDisplay;
+            } else {
+                // Produzindo: mostra Operation-Produção ou apenas Produção
+                statusDisplay += (data.status || 'Produção');
+                document.getElementById('stopReason').style.display = 'none';
+                document.getElementById('status-container').style.backgroundColor = '#1FA11D';
+                document.getElementById('centerStatus').innerText = statusDisplay;
+            }
+
+            // Indicador de origem dos dados (para debug)
+            const dataSource = data._dataSource || 'unknown';
+            if (dataSource === 'database') {
+            }
+            
+            updateGauge('performanceChart', parseFloat(data.performance || 0), 'Performance', parseFloat(data.oeeGoal || 85));
+            updateGauge('availabilityChart', parseFloat(data.availability || 0), 'Availability', parseFloat(data.oeeGoal || 85));
+            updateGauge('qualityChart', parseFloat(data.quality || 0), 'Quality', parseFloat(data.oeeGoal || 85));
+            updateGauge('oeeChart', Math.round(parseFloat(data.oee) || 0), 'OEE', Math.round(parseFloat(data.oeeGoal) || 85));
+
+            updateLineChart('productionRateChart', data.piecesProducedPerHour || []);
+            updateBarChart('stopsChart', (data.topStops || []).sort((a, b) => a.time - b.time));
+            updateBarChart('qualityIssuesChart', (data.topQualityProblems || []).sort((a, b) => a.time - b.time));
+
+            const operatorsElement = document.getElementById('operators');
+            operatorsElement.innerHTML = `
+                <span class="operator-value current-op">${data.currentOperators || '0'}</span>
+                <span class="operator-separator">de</span>
+                <span class="operator-value expected-op">${data.expectedOperators || '0'}</span>
+            `;
+            operatorsElement.style.color = (data.currentOperators == data.expectedOperators) ? '#ffffff' : '#DC4B3C';
+
+            const materialTableBody = document.getElementById('materialTableBody');
+            materialTableBody.innerHTML = '';
+            const materials = Array.isArray(data.part) ? data.part : [];
+            
+            // Verificar se há desvios
+            
+            // Verificar se há desvios mesmo sem materiais
+            const hasDeviations = data.deviation && data.deviation.length > 0;
+            
+            if (materials.length === 0) {
+                if (hasDeviations) {
+                    // Se há desvios mas não há materiais, mostrar os desvios mesmo assim
+                    const uniqueDeviations = (data.deviation || []).filter((dev, index, self) => 
+                        index === self.findIndex(d => d.deviationId === dev.deviationId)
+                    );
+                    
+                    const row = document.createElement('tr');
+                    
+                    // Coluna Material: mostrar mensagem
+                    const materialCell = document.createElement('td');
+                    materialCell.textContent = 'Nenhum material';
+                    materialCell.style.fontStyle = 'italic';
+                    materialCell.style.color = 'rgba(255, 255, 255, 0.6)';
+                    row.appendChild(materialCell);
+                    
+                    // Coluna Desvio: mostrar desvios com link para Digital JOST
+                    const deviationCell = document.createElement('td');
+                    const deviationLinks = uniqueDeviations.map(dev => 
+                        `<a class="deviation-link" href="http://digitaljost.randon.com.br/desvios/detalhes/fisico?id=${dev.deviationId}" target="_blank">${dev.deviationId}</a>`
+                    ).join('<br>');
+                    deviationCell.innerHTML = deviationLinks;
+                    row.appendChild(deviationCell);
+                    
+                    // Coluna Status: mostrar status dos desvios
+                    const statusCell = document.createElement('td');
+                    const statusMapping = {
+                        0: { text: 'Aguardando aprovação', class: 'andamento' },
+                        1: { text: 'Aprovado', class: 'andamento' },
+                        2: { text: 'Recusado', class: 'vencido' },
+                        3: { text: 'Cancelado', class: 'vencido' },
+                        4: { text: 'Finalizado', class: 'andamento' },
+                        5: { text: 'Em andamento', class: 'andamento' },
+                        6: { text: 'Vencido', class: 'vencido' }
+                    };
+                    const statuses = uniqueDeviations.map(dev => {
+                        let statusNum = null;
+                        if (dev.status !== null && dev.status !== undefined && dev.status !== '') {
+                            statusNum = Number(dev.status);
+                            if (isNaN(statusNum)) statusNum = null;
+                        }
+                        const statusInfo = (statusNum !== null && statusMapping[statusNum]) 
+                            ? statusMapping[statusNum] 
+                            : { text: dev.status || 'Sem status', class: 'andamento' };
+                        return `<span class="deviation-status ${statusInfo.class}">${statusInfo.text}</span>`;
+                    });
+                    statusCell.innerHTML = statuses.join('<br>');
+                    row.appendChild(statusCell);
+                    
+                    materialTableBody.appendChild(row);
+                } else {
+                    // Se não há nem materiais nem desvios, mostrar mensagem
+                    materialTableBody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 1rem; font-style: italic; color: rgba(255, 255, 255, 0.6);">Nenhum material encontrado no banco para este workcenter</td></tr>';
+                }
+            } else {
+                materials.forEach((material, index) => {
+                    const materialName = material.replace("-SAP", "");
+                    const seen = new Set();
+                    const uniqueDeviations = (data.deviation || []).filter(dev => {
+                        if (seen.has(dev.deviationId)) return false;
+                        seen.add(dev.deviationId);
+                        return true;
+                    });
+                    
+
+                    const row = document.createElement('tr');
+                    
+                    // Sempre mostrar o material na primeira coluna
+                    const materialCell = document.createElement('td');
+                    materialCell.innerHTML = `<div class="material-name" title="${materialName}">${materialName}</div>`;
+                    row.appendChild(materialCell);
+
+                    // Se não houver desvios, mostrar "sem desvio" nas colunas Desvio e Status
+                    if (uniqueDeviations.length === 0) {
+                        if (index === 0) {
+                            // Primeira linha: criar células de desvio e status com "sem desvio"
+                            
+                            const deviationCell = document.createElement('td');
+                            deviationCell.textContent = 'sem desvio';
+                            deviationCell.rowSpan = materials.length;
+                            deviationCell.style.textAlign = 'center';
+                            deviationCell.style.fontStyle = 'italic';
+                            deviationCell.style.color = 'rgba(255, 255, 255, 0.6)';
+                            row.appendChild(deviationCell);
+                            
+                            const statusCell = document.createElement('td');
+                            statusCell.textContent = 'sem desvio';
+                            statusCell.rowSpan = materials.length;
+                            statusCell.style.textAlign = 'center';
+                            statusCell.style.fontStyle = 'italic';
+                            statusCell.style.color = 'rgba(255, 255, 255, 0.6)';
+                            row.appendChild(statusCell);
+                        }
+                        // Para linhas subsequentes (index > 0), não adicionar células pois já foram adicionadas na primeira linha com rowSpan
+                    } else if (index === 0 && uniqueDeviations.length > 0) {
+                        
+                        const deviationCell = document.createElement('td');
+                        const deviationLinks = uniqueDeviations.map(dev => 
+                            `<a class="deviation-link" href="http://digitaljost.randon.com.br/desvios/detalhes/fisico?id=${dev.deviationId}" target="_blank">${dev.deviationId}</a>`
+                        ).join('<br>');
+                        deviationCell.innerHTML = deviationLinks;
+                        deviationCell.rowSpan = materials.length;
+                        row.appendChild(deviationCell);
+
+                        const statusCell = document.createElement('td');
+                        const statuses = uniqueDeviations.map(dev => {
+                            // Mapeamento completo de status (baseado em deviation_status.py)
+                            const statusMapping = {
+                                0: { text: 'Aguardando aprovação', class: 'andamento' },
+                                1: { text: 'Aprovado', class: 'andamento' },
+                                2: { text: 'Recusado', class: 'vencido' },
+                                3: { text: 'Cancelado', class: 'vencido' },
+                                4: { text: 'Finalizado', class: 'andamento' },
+                                5: { text: 'Em andamento', class: 'andamento' },
+                                6: { text: 'Vencido', class: 'vencido' }
+                            };
+                            
+                            // Converter status para número
+                            // Campo status é INT no banco, então sempre deve ser número
+                            let statusNum = null;
+                            if (dev.status !== null && dev.status !== undefined && dev.status !== '') {
+                                statusNum = Number(dev.status);
+                                if (isNaN(statusNum)) {
+                                    statusNum = null;
+                                }
+                            }
+                            
+                            // Buscar mapeamento ou usar padrão
+                            const statusInfo = (statusNum !== null && statusMapping[statusNum]) 
+                                ? statusMapping[statusNum] 
+                                : { text: dev.status || 'Sem status', class: 'andamento' };
+                            const statusText = statusInfo.text;
+                            const statusClass = statusInfo.class;
+                            
+                            const statusHtml = `<span class="deviation-status ${statusClass}">${statusText}</span>`;
+                            return statusHtml;
+                        });
+                        statusCell.innerHTML = statuses.join('<br>');
+                        statusCell.rowSpan = materials.length;
+                        statusCell.style.minWidth = '100px'; // Garantir que a célula tenha largura mínima
+                        row.appendChild(statusCell);
+                    } else if (index > 0) {
+                        // Para linhas subsequentes (index > 0), não adicionar células de desvio/status
+                        // pois elas já foram adicionadas na primeira linha com rowSpan
+                    }
+                    materialTableBody.appendChild(row);
+                });
+            }
+
+            const grades = {
+                '1': 'OURO',
+                '2': 'PRATA',
+                '3': 'BRONZE',
+                '4': 'LOCAL AUDITADO'
+            }
+
+            document.getElementById('image-div-img').src = `/static/images/medal${data.medal}.png`
+            document.getElementById('image-div-text').innerHTML = `PROGRAMA 5S<br><span style="font-size: 0.7em">${grades[data.medal]}</span>`
+        }
+
+        function updateGauge(id, value, title, goal) {
+            if (title === 'Performance' || title === 'Quality') {
+                goal = 100;
+            }
+            const barColor = value >= goal ? '#1FA11D' : '#DC4B3C';
+            const data = [{
+                type: 'indicator',
+                mode: 'gauge+number',
+                value: value,
+                gauge: { 
+                    axis: { range: [null, 100], tickcolor: 'rgba(255, 255, 255, 0.0)', showticklabels: false },
+                    bar: { color: barColor },
+                    borderwidth: 2,
+                    bordercolor: 'rgba(255, 255, 255, 0.0)'
+                },
+                number: {
+                    valueformat: '.0f',
+                    suffix: '%',
+                    font: { color: 'white' }
+                }
+            }];
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: 'white' },
+                margin: { t: 0, r: 30, b: 0, l: 30 }
+            };
+            Plotly.newPlot(id, data, layout, {displayModeBar: false});
+        }
+
+        function updateLineChart(id, values) {
+            if (!values || values.length === 0) {
+                Plotly.newPlot(id, [], {
+                    paper_bgcolor: 'rgba(0,0,0,0)',
+                    plot_bgcolor: 'rgba(0,0,0,0)',
+                    font: { color: '#ffffff' },
+                    annotations: [{
+                        text: "Nenhuma peça registrada",
+                        xref: "paper", yref: "paper",
+                        showarrow: false,
+                        font: { size: 18, color: '#ffffff' },
+                        x: 0.5, y: 0.5
+                    }],
+                    xaxis: { visible: false },
+                    yaxis: { visible: false },
+                    margin: { t: 10, r: 10, b: 10, l: 10 }
+                }, { displayModeBar: false });
+                return;
+            }
+            const data = [{
+                x: values.map(v => v.x),
+                y: values.map(v => v.y),
+                text: values.map(v => String(v.y)),
+                textposition: 'top center',
+                textfont: { color: '#ffffff', size: 18 },
+                mode: "lines+markers+text",
+                type: 'scatter',
+                line: { color: '#1a73e8' },
+                marker: { size: 10, color: '#1a73e8' },
+                hoverinfo: 'none'
+            }];
+            const maxY = Math.max(...values.map(v => v.y));
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#ffffff', size: 16 },
+                xaxis: { color: '#ffffff', showgrid: false, tickfont: { size: 16, color: '#ffffff' } },
+                yaxis: { color: '#ffffff', showgrid: false, range: [0, maxY * 1.15], showticklabels: false},
+                margin: { t: 25, r: 0, b: 15, l: 20 },
+                hovermode: false
+            };
+            Plotly.newPlot(id, data, layout, { displayModeBar: false });
+        }
+
+        function updateBarChart(id, values, options) {
+            options = options || {};
+            if (!values || values.length === 0) {
+                Plotly.newPlot(id, [], {
+                    paper_bgcolor: 'rgba(0,0,0,0)',
+                    plot_bgcolor: 'rgba(0,0,0,0)',
+                    font: { color: '#ffffff' },
+                    annotations: [{
+                        text: "Nenhum problema registrado",
+                        xref: "paper", yref: "paper",
+                        showarrow: false,
+                        font: { size: 18, color: '#ffffff' },
+                        x: 0.5, y: 0.5
+                    }],
+                    xaxis: { visible: false },
+                    yaxis: { visible: false },
+                    margin: { t: 10, r: 10, b: 10, l: 10 }
+                }, { displayModeBar: false });
+                return;
+            }
+            const isStopsChart = (id === 'stopsChart');
+            const timeLabels = values.map(v => (isStopsChart ? v.time + ' min' : String(v.time)));
+            const data = [{
+                y: values.map(v => v.reason),
+                x: values.map(v => v.time),
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: '#1a73e8' },
+                text: timeLabels,
+                textposition: 'outside',
+                textfont: { color: '#ffffff', size: 18 },
+                hoverinfo: 'none'
+            }];
+            const maxValue = Math.max(...values.map(v => v.time)) * 1.3;
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#ffffff', size: 16 },
+                hovermode: false,
+                xaxis: {
+                    color: '#ffffff',
+                    showgrid: false,
+                    showticklabels: false,
+                    range: [0, maxValue],
+                    tickfont: { size: 16, color: '#ffffff' },
+                    ticksuffix: isStopsChart ? ' min' : ''
+                },
+                yaxis: { color: '#ffffff', showgrid: false, tickfont: { size: 16 } },
+                margin: { t: 0, r: 55, b: 15, l: 280 }
+            };
+            Plotly.newPlot(id, data, layout, { displayModeBar: false });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDashboard();
+            setInterval(updateDashboard, 5000); // Atualiza a cada 5 segundos
+
+            const updateTime = () => {
+                const now = new Date();
+                const day = now.getDate().toString().padStart(2, '0');
+                const month = (now.getMonth() + 1).toString().padStart(2, '0');
+                const year = now.getFullYear();
+                const hours = now.getHours().toString().padStart(2, '0');
+                const minutes = now.getMinutes().toString().padStart(2, '0');
+                const seconds = now.getSeconds().toString().padStart(2, '0');
+                document.getElementById('currentTime').innerText = `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+            };
+            updateTime();
+            setInterval(updateTime, 1000);
+
+            window.addEventListener('resize', () => {
+                ['performanceChart','availabilityChart','qualityChart','oeeChart','productionRateChart','stopsChart','qualityIssuesChart'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && el.data) {
+                        try { Plotly.Plots.resize(el); } catch(e) {}
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
