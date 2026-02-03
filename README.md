@@ -51,27 +51,20 @@ pip install -r requirements.txt
 
 ### 4. Rodar o servidor
 
-**Opção 1: Usar o script (recomendado)**
-```powershell
-.\iniciar.bat
-```
-
-**Opção 2: Ativar venv e executar manualmente**
+**Opção 1: Ativar venv e executar manualmente**
 ```powershell
 .\venv\Scripts\Activate.ps1
 python app.py
 ```
 
-**Opção 3: Executar diretamente com Python do venv**
+**Opção 2: Executar diretamente com Python do venv**
 ```powershell
 .\venv\Scripts\python.exe app.py
 ```
 
 **Importante:** Sempre use o Python do ambiente virtual (`venv\Scripts\python.exe`) ou ative o venv antes de executar. Não use `py app.py` diretamente.
 
-**Para parar o servidor:**
-- Use `Ctrl+C` no terminal
-- Ou execute `.\parar.bat`
+**Para parar o servidor:** use `Ctrl+C` no terminal.
 
 ### 5. Acessar
 
