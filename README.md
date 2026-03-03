@@ -19,6 +19,8 @@ Visualizar indicadores OEE (Overall Equipment Effectiveness) em tempo real, inte
 
 ## 🚀 Como rodar
 
+**Requisitos:** Python **3.9 ou superior** (recomendado 3.10+). **Não é necessário atualizar o Python do sistema** — o projeto usa ambiente virtual (`venv`), que isola as dependências da versão do Python já instalada.
+
 ### 1. Criar ambiente virtual
 
 ```powershell
@@ -39,14 +41,18 @@ pip install -r requirements.txt
    copy .env.example .env
    ```
 
-2. Edite o arquivo `.env` e configure as credenciais do banco:
+2. Edite o arquivo `.env` e configure as credenciais do banco (e opcionalmente o Plex MES):
    ```env
-   # SQL Server - Localhost
+   # SQL Server - Localhost (desenvolvimento)
    DB_LOCALHOST_DRIVER=ODBC Driver 17 for SQL Server
    DB_LOCALHOST_SERVER=localhost
    DB_LOCALHOST_DATABASE=JOST_INTEGRATION_PRD
    DB_LOCALHOST_TRUSTED_CONNECTION=yes
    DB_LOCALHOST_TRUST_CERT=yes
+
+   # Opcional: Plex MES (detalhes de desvios)
+   # MES_MAIN_USER=usuario
+   # MES_MAIN_PASSWORD=senha
    ```
 
 ### 4. Rodar o servidor
@@ -75,6 +81,12 @@ http://127.0.0.1:5000/monitoramento/oee?ct=M01
 **Parâmetros:**
 - `ct`: Código do centro de trabalho (ex: M01, D01, P03)
 
+**Comprovar que não foi preciso atualizar o Python em produção:** no servidor, dentro da pasta do projeto, execute:
+```powershell
+.\venv\Scripts\python.exe --version
+```
+Anote a versão exibida (ex: `Python 3.10.11`). O aplicativo roda com essa versão, sem alterar o Python instalado no sistema. Se quiser documentar formalmente, registre em um checklist de deploy: "Python em uso: \<versão\>, sem atualização do sistema."
+
 ## 📁 Estrutura do Projeto
 
 ```
@@ -99,6 +111,7 @@ oee-monitor-standalone/
 ├── .env.example                # Exemplo de configuração
 ├── web.config                  # Configuração IIS (deploy)
 ├── README.md                   # Este arquivo
+├── logs/                       # Logs da aplicação (oee.log, stdout no IIS)
 └── docs/                       # Documentação
     ├── HYPERLINK_DESVIO.md     # Documentação do hyperlink de desvios
     ├── OPERADORES_EXPLICACAO.md # Documentação da seção Operadores
@@ -138,7 +151,9 @@ Se o banco não estiver disponível, o sistema usa dados mockados automaticament
 
 ### Variáveis de Ambiente (.env)
 
-O arquivo `.env` contém as configurações de conexão:
+O arquivo `.env` contém as configurações de conexão. Para desenvolvimento com banco único use `DB_LOCALHOST_*` e opcionalmente `SPIDEV_ENVIRONMENT=spidev`. Para QAS/PROD use `DB_JDT_*`, `DB_PLEX_*`, `DB_FTM_*`, `ENVIRONMENT=prod` e, se necessário, `MES_MAIN_USER` e `MES_MAIN_PASSWORD` (Plex MES).
+
+Exemplo (localhost):
 
 ```env
 # SQL Server - Localhost
@@ -181,6 +196,7 @@ A função `get_oee_data()` retorna um dicionário com:
     'producingAvailability': str,  # Tempo produzindo (minutos)
     'stoppedAvailability': str,   # Tempo parado (minutos)
     'approvedQuality': str,        # Peças aprovadas
+    'rejectedQuality': str,        # Peças reprovadas (scrap)
     'shiftOee': str,              # Turno ('1', '2', '3', 'Extra')
     'currentOperators': str,      # Operadores atuais
     'expectedOperators': str,     # Operadores esperados
@@ -226,6 +242,10 @@ Os dados são atualizados automaticamente a cada **5 segundos**.
 ### Indicador de Origem dos Dados
 
 O sistema mostra visualmente se os dados vêm do banco (`DATABASE`) ou são mockados (`MOCK`).
+
+### Logs
+
+A aplicação grava logs em `logs/oee.log` (tratativas OEE, procedures vazias, erros de comunicação). O diretório `logs/` é criado automaticamente ao iniciar.
 
 ## 🔧 Troubleshooting
 

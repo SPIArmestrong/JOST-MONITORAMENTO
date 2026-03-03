@@ -447,8 +447,7 @@ def get_top_quality_problems(workcenter):
 
 def get_oee_goal_from_jdt(workcenter_key, shift):
     """
-    Busca meta de OEE do banco (tabela PLEX_REGISTER_GOAL) baseado no turno.
-    Igual ao projeto raiz: sempre busca da tabela PLEX primeiro.
+    Busca meta de OEE do banco JDT (tabela PLEX_REGISTER_GOAL) baseado no turno.
     
     Args:
         workcenter_key (int): Workcenter_Key (chave numérica do centro de trabalho)
@@ -461,8 +460,8 @@ def get_oee_goal_from_jdt(workcenter_key, shift):
         return None
     
     try:
-        # Obtém conexão correta baseada no ambiente (dev: localhost, prod: plex)
-        db_name = get_connection_for_table('plex')
+        # Meta OEE está no banco JDT (tabela PLEX_REGISTER_GOAL)
+        db_name = get_connection_for_table('jdt')
         conn_str = get_connection_string(db_name)
         conn = pyodbc.connect(conn_str)
         cursor = conn.cursor()
@@ -633,13 +632,14 @@ def get_oee_data_from_db(workcenter):
             'performance': str(round(float(current_metrics.get('Performance', 0) or 0), 1)),
             'availability': str(round(float(current_metrics.get('Disponibilidade', 0) or 0), 1)),
             'quality': str(round(float(current_metrics.get('Quality', 0) or 0), 1)),
-            'oee': str(int(round(float(current_metrics.get('OEE', 0) or 0), 0))),
-            'oeeGoal': str(int(round(oee_goal_corrected, 0))),
+            'oee': str(round(float(current_metrics.get('OEE', 0) or 0), 1)),
+            'oeeGoal': str(round(oee_goal_corrected, 1)),
             'totalParts': str(int(current_metrics.get('Produzido', 0) or 0)),
             'expectedParts': str(int(current_metrics.get('Meta', 0) or 0)),
             'producingAvailability': str(int(current_metrics.get('Disp_Produzindo', 0) or 0)),
             'stoppedAvailability': str(int(current_metrics.get('Parado', 0) or 0)),
             'approvedQuality': str(int(current_metrics.get('Qualidade_Aprovado', 0) or 0)),
+            'rejectedQuality': str(int(current_metrics.get('Reprovado', 0) or current_metrics.get('Scrap', 0) or 0)),
             'shiftOee': shift,
             'currentOperators': str(int(current_metrics.get('Operadores_Atual', 0) or 0)),
             'expectedOperators': str(int(current_metrics.get('Operadores_Permitido', 0) or 0)),

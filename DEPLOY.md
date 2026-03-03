@@ -4,16 +4,16 @@ Este guia descreve como fazer o deploy da aplicação OEE Monitor no IIS (Intern
 
 ## Pré-requisitos
 
-1. **Python 3.x** instalado no servidor
+1. **Python 3.9 ou superior** instalado no servidor (recomendado 3.10+). O uso de **ambiente virtual (venv)** isola as dependências e evita alterar o Python do sistema.
 2. **IIS** com os seguintes módulos instalados:
-   - HTTP Platform Handler (baixar do [site oficial](https://www.iis.net/downloads/microsoft/httpplatformhandler))
-   - URL Rewrite Module
+   - **HTTP Platform Handler** (baixar do [site oficial](https://www.iis.net/downloads/microsoft/httpplatformhandler))
+   - **URL Rewrite Module** (se usar regras de reescrita)
 3. **ODBC Driver 17 for SQL Server** instalado no servidor
-4. Acesso ao servidor para configurar o IIS
+4. Acesso ao servidor para configurar o IIS e criar/copiar os arquivos da aplicação
 
 ## Estrutura de Arquivos para Deploy
 
-Os seguintes arquivos devem ser copiados para o servidor:
+Copie para o servidor a pasta do projeto (ou use a pasta `build_prod` como pacote de release). Estrutura esperada:
 
 ```
 oee-monitor-standalone/
@@ -22,7 +22,8 @@ oee-monitor-standalone/
 ├── data_service.py
 ├── web.config
 ├── requirements.txt
-├── .env (configurar com credenciais de produção)
+├── .env                    (configurar com credenciais de produção; não versionar)
+├── logs/                   (criado automaticamente; stdout.log e oee.log)
 ├── static/
 │   ├── axios.min.js
 │   ├── plotly-latest.min.js
@@ -54,47 +55,53 @@ pip install -r requirements.txt
 
 ### 2. Configurar o arquivo .env
 
-Certifique-se de que o arquivo `.env` está configurado com as credenciais de produção:
+Configure o `.env` com as credenciais de produção:
 
-- `DB_JDT_*` - Credenciais do banco JDT
-- `DB_PLEX_*` - Credenciais do banco PLEX (PROD)
-- `DB_FTM_*` - Credenciais do banco FTM
-- `ENVIRONMENT=prod` - Definir ambiente como produção
-- Remover ou comentar `SPIDEV_ENVIRONMENT=spidev`
+- **`DB_JDT_*`** – Credenciais do banco JDT (Driver, Server, Database, User, Password, Trust_Cert)
+- **`DB_PLEX_*`** – Credenciais do banco PLEX (PROD)
+- **`DB_FTM_*`** – Credenciais do banco FTM (se utilizado)
+- **`ENVIRONMENT=prod`** – Definir ambiente como produção
+- **`MES_MAIN_USER`** e **`MES_MAIN_PASSWORD`** – Opcional; credenciais do Plex MES (detalhes de desvios)
+- Remover ou comentar **`SPIDEV_ENVIRONMENT=spidev`** em produção
 
 ### 3. Configurar o web.config
 
-Edite o arquivo `web.config` e ajuste os caminhos conforme sua instalação:
+Edite o `web.config` e ajuste os caminhos para o diretório da aplicação no servidor:
 
-- `processPath`: Caminho completo para o executável Python (ex: `C:\Python39\python.exe`)
-- `arguments`: Apenas `app.py` (o caminho será relativo ao diretório da aplicação)
-- `stdoutLogFile`: Caminho relativo onde os logs serão salvos (ex: `.\logs\stdout.log`)
-- `PYTHONPATH`: Caminho base da aplicação (pode usar variável de ambiente ou caminho absoluto)
+- **`processPath`**: Caminho completo para o **Python do venv** (ex: `D:\Apps\oee-monitor-standalone\venv\Scripts\python.exe` ou `...\.venv\Scripts\python.exe`)
+- **`arguments`**: Comando para subir o Flask com a porta do IIS, ex: `-m flask run --port %HTTP_PLATFORM_PORT%`
+- **`stdoutLogFile`**: Caminho onde o IIS grava stdout (ex: `D:\Apps\oee-monitor-standalone\logs\stdout.log` ou relativo `.\logs\stdout.log`)
+- **`FLASK_APP`**: Caminho completo para `app.py` (ex: `D:\Apps\oee-monitor-standalone\app.py`)
 
-**Exemplo:**
+**Exemplo (substitua `D:\Apps\oee-monitor-standalone` pelo seu caminho):**
 ```xml
-<httpPlatform processPath="C:\Python39\python.exe"
-              arguments="app.py"
-              stdoutLogFile=".\logs\stdout.log">
+<httpPlatform stdoutLogEnabled="true"
+              stdoutLogFile="D:\Apps\oee-monitor-standalone\logs\stdout.log"
+              startupTimeLimit="100"
+              startupRetryCount="1"
+              forwardWindowsAuthToken="true"
+              processPath="D:\Apps\oee-monitor-standalone\venv\Scripts\python.exe"
+              arguments="-m flask run --port %HTTP_PLATFORM_PORT%">
   <environmentVariables>
-    <environmentVariable name="PYTHONPATH" value="D:\Apps\oee-monitor-standalone"/>
-    <environmentVariable name="ENVIRONMENT" value="prod"/>
+    <environmentVariable name="FLASK_APP" value="D:\Apps\oee-monitor-standalone\app.py" />
+    <environmentVariable name="ENVIRONMENT" value="prod" />
   </environmentVariables>
 </httpPlatform>
 ```
 
-**IMPORTANTE:** 
-- O `processPath` deve apontar para o Python instalado no servidor
-- O `arguments` deve ser apenas `app.py` (não incluir caminho completo)
-- Ajuste o `PYTHONPATH` para o caminho completo do diretório da aplicação no servidor
+**Importante:**
+- Use o **Python do ambiente virtual** em `processPath` para garantir as dependências corretas.
+- O diretório `logs` deve existir e ter permissão de escrita para o App Pool (a aplicação também grava `logs/oee.log`).
 
-### 4. Criar Diretório de Logs
+### 4. Criar diretório de logs
 
-Crie o diretório de logs especificado no `web.config`:
+Crie o diretório de logs e garanta permissão de escrita para o App Pool:
 
 ```powershell
 mkdir logs
 ```
+
+A aplicação grava em `logs/oee.log`; o IIS grava em `logs\stdout.log` (conforme `web.config`).
 
 ### 5. Configurar Site no IIS
 
@@ -128,19 +135,20 @@ Configure as permissões do diretório da aplicação:
    - **Managed Pipeline Mode**: `Integrated`
    - **Start Mode**: `AlwaysRunning` (opcional, para melhor performance)
 
-### 8. Testar a Aplicação
+### 8. Testar a aplicação
 
 1. Acesse `http://seu-servidor/monitoramento/oee?ct=M01`
-2. Verifique os logs em `logs\stdout.log` se houver erros
+2. Em caso de erro, verifique `logs\stdout.log` (IIS) e `logs\oee.log` (aplicação)
 
 ## Troubleshooting
 
 ### Erro 500 - Internal Server Error
 
-1. Verifique os logs em `logs\stdout.log`
-2. Verifique se o Python está no PATH do sistema
-3. Verifique se todas as dependências foram instaladas
-4. Verifique as permissões do diretório
+1. Verifique os logs em `logs\stdout.log` e `logs\oee.log`
+2. Confirme que `processPath` aponta para o Python do **venv** (ex: `...\venv\Scripts\python.exe`)
+3. Verifique se `FLASK_APP` no `web.config` aponta para o `app.py` correto
+4. Confirme que as dependências foram instaladas no venv (`pip install -r requirements.txt`)
+5. Verifique as permissões do diretório e da pasta `logs` para o App Pool
 
 ### Erro de Conexão com Banco de Dados
 
@@ -159,11 +167,13 @@ Configure as permissões do diretório da aplicação:
 1. Verifique se o diretório `logs` existe e tem permissões de escrita
 2. Verifique o caminho do `stdoutLogFile` no `web.config`
 
-## Variáveis de Ambiente Importantes
+## Variáveis de ambiente
 
-- `ENVIRONMENT=prod` - Define ambiente como produção
-- `SPIDEV_ENVIRONMENT` - Deve estar comentado ou removido em produção
-- Todas as variáveis `DB_*` devem estar configuradas corretamente
+- **ENVIRONMENT=prod** – Define ambiente como produção
+- **SPIDEV_ENVIRONMENT** – Deve estar comentado ou removido em produção
+- **DB_JDT_*, DB_PLEX_*, DB_FTM_*** – Credenciais dos bancos (obrigatórias conforme uso)
+- **MES_MAIN_USER**, **MES_MAIN_PASSWORD** – Opcional; Plex MES para detalhes de desvios
+- No `web.config`: **FLASK_APP** deve apontar para o `app.py` da aplicação
 
 ## Segurança
 

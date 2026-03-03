@@ -85,6 +85,95 @@
             width: 100%;
         }
         .chart--tall .gauge-chart { height: 95%; }
+        .stops-chart-wrapper {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            min-width: 0;
+            width: 100%;
+        }
+        .stops-chart-custom {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            min-width: 0;
+            justify-content: space-evenly;
+            gap: clamp(4px, 1vh, 10px);
+            padding: 4px 0;
+        }
+        .stops-chart-custom .stops-row {
+            display: flex;
+            align-items: center;
+            gap: clamp(6px, 1.5vw, 12px);
+            min-height: 0;
+            flex: 1 1 0;
+        }
+        .stops-chart-custom .stops-label-wrap {
+            flex: 1.5 1 0;
+            min-width: min(35%, 200px);
+            max-width: 55%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+        .stops-chart-custom .stops-label {
+            max-width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
+            font-size: clamp(12px, 1.8vw, 16px);
+            color: #fff;
+            padding: 2px 4px;
+            line-height: 1.3;
+            display: flex;
+            align-items: center;
+        }
+        .stops-chart-custom .stops-label-inner {
+            display: inline-block;
+            min-width: 100%;
+        }
+        .stops-chart-custom .stops-label.marquee .stops-label-inner {
+            animation: stops-label-scroll 6s linear infinite;
+        }
+        @keyframes stops-label-scroll {
+            0%, 15% { transform: translateX(0); }
+            45% { transform: translateX(var(--scroll-amount, 0)); }
+            55% { transform: translateX(var(--scroll-amount, 0)); }
+            85%, 100% { transform: translateX(0); }
+        }
+        .stops-chart-custom .stops-bar-wrap {
+            flex: 1 1 0;
+            min-width: 60px;
+            display: flex;
+            align-items: center;
+            height: 70%;
+            min-height: 12px;
+        }
+        .stops-chart-custom .stops-bar {
+            height: 100%;
+            background-color: #1a73e8;
+            border-radius: 2px;
+            min-width: 2px;
+            transition: width 0.3s ease;
+        }
+        .stops-chart-custom .stops-value {
+            flex: 0 0 auto;
+            min-width: 2.8em;
+            text-align: right;
+            font-size: clamp(13px, 1.8vw, 18px);
+            color: #fff;
+            font-weight: 500;
+        }
+        .stops-chart-custom .stops-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            color: rgba(255,255,255,0.7);
+            font-size: clamp(14px, 2vw, 18px);
+            padding: 1rem;
+        }
         .chart-title {
             text-align: center;
             margin-bottom: 10px;
@@ -176,6 +265,22 @@
             max-height: clamp(100px, 12vh, 140px);
             overflow-y: auto;
             overflow-x: hidden;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .material-table-wrapper::-webkit-scrollbar {
+            display: none;
+        }
+        .chart--hide-scroll,
+        .chart--hide-scroll .gauge-chart,
+        .chart--hide-scroll .plot-container {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .chart--hide-scroll ::-webkit-scrollbar,
+        .chart--hide-scroll .gauge-chart ::-webkit-scrollbar,
+        .chart--hide-scroll .plot-container ::-webkit-scrollbar {
+            display: none;
         }
         .material-table {
             width: 100%;
@@ -307,6 +412,10 @@
                     <div class="info-title">APROVADO</div>
                     <div class="info-numer" id="approved-quality"></div>
                 </div>
+                <div>
+                    <div class="info-title">REPROVADO</div>
+                    <div class="info-numer" id="rejected-quality"></div>
+                </div>
             </div>
             <div id="qualityChart" class="gauge-chart"></div>
         </div>
@@ -331,14 +440,18 @@
             <div id="productionRateChart" class="gauge-chart"></div>
         </div>
 
-        <div class="chart chart--tall">
+        <div class="chart chart--tall chart--hide-scroll">
             <div class="chart-title">TOP 5 PARADAS</div>
-            <div id="stopsChart" class="gauge-chart"></div>
+            <div class="stops-chart-wrapper">
+                <div id="stopsChartCustom" class="stops-chart-custom"></div>
+            </div>
         </div>
 
-        <div class="chart chart--tall">
+        <div class="chart chart--tall chart--hide-scroll">
             <div class="chart-title">TOP 5 PROBLEMAS QUALIDADE</div>
-            <div id="qualityIssuesChart" class="gauge-chart" style="height: 35%;"></div>
+            <div class="stops-chart-wrapper">
+                <div id="qualityIssuesChartCustom" class="stops-chart-custom"></div>
+            </div>
             <div class="info info-title" style='margin-top: auto;padding: 0.5rem;'>
                 <div style="width: 100%;">
                     <div style="text-align: center; font-size: 1.1em; margin-bottom: 0.3rem;">PRODUZINDO</div>
@@ -492,8 +605,9 @@
             document.getElementById('producing-availability').innerHTML = `${data.producingAvailability || '0'} min`;
             document.getElementById('stopped-availability').innerHTML = `${data.stoppedAvailability || '0'} min`;
             document.getElementById('approved-quality').innerHTML = `${data.approvedQuality || '0'} PÇs`;
+            document.getElementById('rejected-quality').innerHTML = `${data.rejectedQuality || '0'} PÇs`;
             document.getElementById('shift-oee').innerHTML = data.shiftOee || '1';
-            document.getElementById('goal-oee').innerHTML = `${Math.round(parseFloat(data.oeeGoal) || 85)}%`;
+            document.getElementById('goal-oee').innerHTML = `${(parseFloat(data.oeeGoal) || 85).toFixed(1)}%`;
 
             // Exibir Operation e Status/Reason no header
             // Formato: "Operation-Status" ou "Operation-Reason" se parado
@@ -524,11 +638,11 @@
             updateGauge('performanceChart', parseFloat(data.performance || 0), 'Performance', parseFloat(data.oeeGoal || 85));
             updateGauge('availabilityChart', parseFloat(data.availability || 0), 'Availability', parseFloat(data.oeeGoal || 85));
             updateGauge('qualityChart', parseFloat(data.quality || 0), 'Quality', parseFloat(data.oeeGoal || 85));
-            updateGauge('oeeChart', Math.round(parseFloat(data.oee) || 0), 'OEE', Math.round(parseFloat(data.oeeGoal) || 85));
+            updateGauge('oeeChart', parseFloat(data.oee) || 0, 'OEE', parseFloat(data.oeeGoal) || 85);
 
             updateLineChart('productionRateChart', data.piecesProducedPerHour || []);
-            updateBarChart('stopsChart', (data.topStops || []).sort((a, b) => a.time - b.time));
-            updateBarChart('qualityIssuesChart', (data.topQualityProblems || []).sort((a, b) => a.time - b.time));
+            updateStopsChartCustom(data.topStops || []);
+            updateQualityIssuesChartCustom(data.topQualityProblems || []);
 
             const operatorsElement = document.getElementById('operators');
             operatorsElement.innerHTML = `
@@ -547,12 +661,13 @@
             // Verificar se há desvios mesmo sem materiais
             const hasDeviations = data.deviation && data.deviation.length > 0;
             
+            const MAX_TABLE_ITEMS = 4;
             if (materials.length === 0) {
                 if (hasDeviations) {
-                    // Se há desvios mas não há materiais, mostrar os desvios mesmo assim
+                    // Se há desvios mas não há materiais, mostrar os desvios mesmo assim (máx. 4 primeiros)
                     const uniqueDeviations = (data.deviation || []).filter((dev, index, self) => 
                         index === self.findIndex(d => d.deviationId === dev.deviationId)
-                    );
+                    ).slice(0, MAX_TABLE_ITEMS);
                     
                     const row = document.createElement('tr');
                     
@@ -602,14 +717,15 @@
                     materialTableBody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 1rem; font-style: italic; color: rgba(255, 255, 255, 0.6);">Nenhum material encontrado no banco para este workcenter</td></tr>';
                 }
             } else {
-                materials.forEach((material, index) => {
+                const materialsToShow = materials.slice(0, MAX_TABLE_ITEMS);
+                materialsToShow.forEach((material, index) => {
                     const materialName = material.replace("-SAP", "");
                     const seen = new Set();
                     const uniqueDeviations = (data.deviation || []).filter(dev => {
                         if (seen.has(dev.deviationId)) return false;
                         seen.add(dev.deviationId);
                         return true;
-                    });
+                    }).slice(0, MAX_TABLE_ITEMS);
                     
 
                     const row = document.createElement('tr');
@@ -626,7 +742,7 @@
                             
                             const deviationCell = document.createElement('td');
                             deviationCell.textContent = 'sem desvio';
-                            deviationCell.rowSpan = materials.length;
+                            deviationCell.rowSpan = materialsToShow.length;
                             deviationCell.style.textAlign = 'center';
                             deviationCell.style.fontStyle = 'italic';
                             deviationCell.style.color = 'rgba(255, 255, 255, 0.6)';
@@ -634,7 +750,7 @@
                             
                             const statusCell = document.createElement('td');
                             statusCell.textContent = 'sem desvio';
-                            statusCell.rowSpan = materials.length;
+                            statusCell.rowSpan = materialsToShow.length;
                             statusCell.style.textAlign = 'center';
                             statusCell.style.fontStyle = 'italic';
                             statusCell.style.color = 'rgba(255, 255, 255, 0.6)';
@@ -648,7 +764,7 @@
                             `<a class="deviation-link" href="http://digitaljost.randon.com.br/desvios/detalhes/fisico?id=${dev.deviationId}" target="_blank">${dev.deviationId}</a>`
                         ).join('<br>');
                         deviationCell.innerHTML = deviationLinks;
-                        deviationCell.rowSpan = materials.length;
+                        deviationCell.rowSpan = materialsToShow.length;
                         row.appendChild(deviationCell);
 
                         const statusCell = document.createElement('td');
@@ -685,7 +801,7 @@
                             return statusHtml;
                         });
                         statusCell.innerHTML = statuses.join('<br>');
-                        statusCell.rowSpan = materials.length;
+                        statusCell.rowSpan = materialsToShow.length;
                         statusCell.style.minWidth = '100px'; // Garantir que a célula tenha largura mínima
                         row.appendChild(statusCell);
                     } else if (index > 0) {
@@ -711,11 +827,12 @@
             if (title === 'Performance' || title === 'Quality') {
                 goal = 100;
             }
-            const barColor = value >= goal ? '#1FA11D' : '#DC4B3C';
+            const displayValue = Math.round(value * 10) / 10;
+            const barColor = displayValue >= goal ? '#1FA11D' : '#DC4B3C';
             const data = [{
                 type: 'indicator',
                 mode: 'gauge+number',
-                value: value,
+                value: displayValue,
                 gauge: { 
                     axis: { range: [null, 100], tickcolor: 'rgba(255, 255, 255, 0.0)', showticklabels: false },
                     bar: { color: barColor },
@@ -723,7 +840,7 @@
                     bordercolor: 'rgba(255, 255, 255, 0.0)'
                 },
                 number: {
-                    valueformat: '.0f',
+                    valueformat: '.1f',
                     suffix: '%',
                     font: { color: 'white' }
                 }
@@ -773,12 +890,119 @@
                 paper_bgcolor: 'rgba(0,0,0,0)',
                 plot_bgcolor: 'rgba(0,0,0,0)',
                 font: { color: '#ffffff', size: 16 },
-                xaxis: { color: '#ffffff', showgrid: false, tickfont: { size: 16, color: '#ffffff' } },
+                xaxis: {
+                    color: '#ffffff',
+                    showgrid: false,
+                    automargin: true,
+                    tickfont: { size: 14, color: '#ffffff' }
+                },
                 yaxis: { color: '#ffffff', showgrid: false, range: [0, maxY * 1.15], showticklabels: false},
-                margin: { t: 25, r: 0, b: 15, l: 20 },
+                margin: { t: 25, r: 0, b: 40, l: 20 },
+                autosize: true,
                 hovermode: false
             };
             Plotly.newPlot(id, data, layout, { displayModeBar: false });
+        }
+
+        function applyStopsLabelsMarquee(labelsEl) {
+            if (!labelsEl) return;
+            labelsEl.querySelectorAll('.stops-label').forEach(el => {
+                const inner = el.querySelector('.stops-label-inner');
+                if (!inner) return;
+                const overflow = inner.scrollWidth - el.clientWidth;
+                if (overflow > 0) {
+                    el.classList.add('marquee');
+                    const scrollPx = overflow + 8;
+                    el.style.setProperty('--scroll-amount', '-' + scrollPx + 'px');
+                } else {
+                    el.classList.remove('marquee');
+                    el.style.removeProperty('--scroll-amount');
+                }
+            });
+        }
+
+        function updateStopsChartCustom(values) {
+            const container = document.getElementById('stopsChartCustom');
+            if (!container) return;
+            const items = (values || []).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 5);
+            if (items.length === 0) {
+                container.innerHTML = '<div class="stops-empty">Nenhum problema registrado</div>';
+                return;
+            }
+            const maxTime = Math.max(...items.map(v => v.time), 1);
+            container.innerHTML = '';
+            items.forEach(v => {
+                const timeNum = typeof v.time === 'number' && !isNaN(v.time) ? Math.round(v.time) : String(v.time || '0').replace(/\s*min$/i, '').trim() || '0';
+                const pct = maxTime > 0 ? (v.time / maxTime) * 100 : 0;
+                const row = document.createElement('div');
+                row.className = 'stops-row';
+                const labelWrap = document.createElement('div');
+                labelWrap.className = 'stops-label-wrap';
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'stops-label';
+                labelDiv.title = v.reason || '';
+                const inner = document.createElement('span');
+                inner.className = 'stops-label-inner';
+                inner.textContent = v.reason || '';
+                labelDiv.appendChild(inner);
+                labelWrap.appendChild(labelDiv);
+                const barWrap = document.createElement('div');
+                barWrap.className = 'stops-bar-wrap';
+                const bar = document.createElement('div');
+                bar.className = 'stops-bar';
+                bar.style.width = pct + '%';
+                barWrap.appendChild(bar);
+                const valueDiv = document.createElement('div');
+                valueDiv.className = 'stops-value';
+                valueDiv.textContent = String(timeNum);
+                row.appendChild(labelWrap);
+                row.appendChild(barWrap);
+                row.appendChild(valueDiv);
+                container.appendChild(row);
+            });
+            setTimeout(() => applyStopsLabelsMarquee(container), 80);
+        }
+
+        function updateQualityIssuesChartCustom(values) {
+            const container = document.getElementById('qualityIssuesChartCustom');
+            if (!container) return;
+            const items = (values || []).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 5);
+            if (items.length === 0) {
+                container.innerHTML = '<div class="stops-empty">Nenhum problema registrado</div>';
+                return;
+            }
+            const maxTime = Math.max(...items.map(v => v.time), 1);
+            container.innerHTML = '';
+            items.forEach(v => {
+                const timeNum = typeof v.time === 'number' && !isNaN(v.time) ? Math.round(v.time) : String(v.time || '0').replace(/\s*min$/i, '').trim() || '0';
+                const pct = maxTime > 0 ? (v.time / maxTime) * 100 : 0;
+                const row = document.createElement('div');
+                row.className = 'stops-row';
+                const labelWrap = document.createElement('div');
+                labelWrap.className = 'stops-label-wrap';
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'stops-label';
+                labelDiv.title = v.reason || '';
+                const inner = document.createElement('span');
+                inner.className = 'stops-label-inner';
+                inner.textContent = v.reason || '';
+                labelDiv.appendChild(inner);
+                labelWrap.appendChild(labelDiv);
+                const barWrap = document.createElement('div');
+                barWrap.className = 'stops-bar-wrap';
+                const bar = document.createElement('div');
+                bar.className = 'stops-bar';
+                bar.style.width = pct + '%';
+                barWrap.appendChild(bar);
+                const valueDiv = document.createElement('div');
+                valueDiv.className = 'stops-value';
+                valueDiv.textContent = String(timeNum);
+                row.appendChild(labelWrap);
+                row.appendChild(barWrap);
+                row.appendChild(valueDiv);
+                container.appendChild(row);
+            });
+            setTimeout(() => applyStopsLabelsMarquee(container), 80);
         }
 
         function updateBarChart(id, values, options) {
@@ -801,9 +1025,8 @@
                 }, { displayModeBar: false });
                 return;
             }
-            const isStopsChart = (id === 'stopsChart');
-            const timeLabels = values.map(v => (isStopsChart ? v.time + ' min' : String(v.time)));
-            const data = [{
+            const timeLabels = values.map(v => String(v.time));
+            const barData = {
                 y: values.map(v => v.reason),
                 x: values.map(v => v.time),
                 type: 'bar',
@@ -813,7 +1036,7 @@
                 textposition: 'outside',
                 textfont: { color: '#ffffff', size: 18 },
                 hoverinfo: 'none'
-            }];
+            };
             const maxValue = Math.max(...values.map(v => v.time)) * 1.3;
             const layout = {
                 paper_bgcolor: 'rgba(0,0,0,0)',
@@ -826,17 +1049,22 @@
                     showticklabels: false,
                     range: [0, maxValue],
                     tickfont: { size: 16, color: '#ffffff' },
-                    ticksuffix: isStopsChart ? ' min' : ''
+                    ticksuffix: ''
                 },
-                yaxis: { color: '#ffffff', showgrid: false, tickfont: { size: 16 } },
-                margin: { t: 0, r: 55, b: 15, l: 280 }
+                yaxis: {
+                    color: '#ffffff',
+                    showgrid: false,
+                    automargin: true,
+                    tickfont: { size: 16 }
+                },
+                margin: { t: 10, r: 70, b: 15, l: 320 }
             };
-            Plotly.newPlot(id, data, layout, { displayModeBar: false });
+            Plotly.newPlot(id, [barData], layout, { displayModeBar: false });
         }
 
         document.addEventListener('DOMContentLoaded', function() {
             updateDashboard();
-            setInterval(updateDashboard, 5000); // Atualiza a cada 5 segundos
+            setInterval(updateDashboard, 7000); // Atualiza a cada 7 segundos
 
             const updateTime = () => {
                 const now = new Date();
@@ -852,12 +1080,14 @@
             setInterval(updateTime, 1000);
 
             window.addEventListener('resize', () => {
-                ['performanceChart','availabilityChart','qualityChart','oeeChart','productionRateChart','stopsChart','qualityIssuesChart'].forEach(id => {
+                ['performanceChart','availabilityChart','qualityChart','oeeChart','productionRateChart'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el && el.data) {
                         try { Plotly.Plots.resize(el); } catch(e) {}
                     }
                 });
+                applyStopsLabelsMarquee(document.getElementById('stopsChartCustom'));
+                applyStopsLabelsMarquee(document.getElementById('qualityIssuesChartCustom'));
             });
         });
     </script>
